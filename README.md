@@ -4,14 +4,15 @@ Các mod cho Claude Code.
 
 ## token-band
 
-Dải hiển thị phía trên ô chat, cập nhật sau mỗi lượt:
+Một dòng gọn phía trên ô chat, cập nhật sau mỗi lượt, thanh tiến trình dạng khối màu liền:
 
 ```
-◆ Ngữ cảnh ████░░░░░░░░░░░░ 25% 50k/200k │ ↑ vào 66k (cache 60k) ↓ ra 1.6k │ ≈ $0.43 ước tính · 2 lượt
-Phiên 5h █░░░░░░░░░ 13% đặt lại 03:20 │ Tuần ░░░░░░░░░░ 2% đặt lại 13:00 T7
+◆ Ngữ cảnh ▰▰▱▱▱▱▱▱ 25% │ 5h ▰▱▱▱▱▱▱▱ 13% còn 2h15 │ Tuần ▱▱▱▱▱▱▱▱ 2% còn 6n 11h │ ≈$0.43
 ```
 
-- Giờ đặt lại hiển thị theo UTC+7 (hằng `TZ_OFFSET_H` trong `plugins/token-band/hooks/register.tsx`).
+- Thanh đổi vàng từ 65%, cam từ 85%.
+- Giới hạn 5h hoặc Tuần từ 80% trở lên: nhãn và thanh chuyển đỏ, có dấu ⚠, kèm một thông báo nhanh lúc vừa vượt ngưỡng (hằng `ALERT_PCT`).
+- "còn …" là thời gian đến lúc giới hạn được đặt lại (p = phút, h = giờ, n = ngày).
 - Hàng giới hạn chỉ hiện với tài khoản thuê bao (Pro/Max/Team).
 
 ## Cài đặt

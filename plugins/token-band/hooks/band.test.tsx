@@ -14,7 +14,9 @@ const BAND = {
   },
 } as const
 
-test('dải cộng dồn token và hiện % ngữ cảnh, chi phí sau mỗi lượt', async ($, on) => {
+test('một dòng gọn: % ngữ cảnh, giới hạn kèm thời gian còn lại, chi phí', async ($, on) => {
+  // Bây giờ: 18:05 UTC ngày 5/12/2026.
+  on('clock.now', () => ({ value: Date.parse('2026-12-05T18:05:00Z') }))
   on('session.usage', () => ({
     value: {
       startedAt: 0,
@@ -35,25 +37,42 @@ test('dải cộng dồn token và hiện % ngữ cảnh, chi phí sau mỗi lư
     cache_creation_input_tokens: 2000,
     model: 'claude-opus-5-5',
   }
-  const turn = { answer: 'ok', durationMs: 10, isAborted: false, reason: 'answer' as const, usage }
-  await $.turn.complete({ ...turn, turnId: 't1' })
-  await $.turn.complete({ ...turn, turnId: 't2' })
+  await $.turn.complete({ answer: 'ok', durationMs: 10, isAborted: false, reason: 'answer' as const, usage, turnId: 't1' })
 
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
     expect((await ui.find({ type: 'Text', text: /^25%$/ }))?.text).toBe('25%')
-    expect((await ui.find({ type: 'Text', text: /vào/ }))?.text).toBe('↑ vào 66k')
-    expect((await ui.find({ type: 'Text', text: /ra/ }))?.text).toBe('↓ ra 1.6k')
-    expect((await ui.find({ type: 'Text', text: /≈/ }))?.text).toBe('≈ $0.43')
-    expect((await ui.find({ type: 'Text', text: /lượt/ }))?.text).toBe('ước tính · 2 lượt')
+    expect((await ui.find({ type: 'Text', text: /^5h$/ }))?.text).toBe('5h')
     expect((await ui.find({ type: 'Text', text: /^13%$/ }))?.text).toBe('13%')
-    expect((await ui.find({ type: 'Text', text: /03:20/ }))?.text).toBe('đặt lại 03:20')
-    expect((await ui.find({ type: 'Text', text: /13:00/ }))?.text).toBe('đặt lại 13:00 T7')
+    expect((await ui.find({ type: 'Text', text: /còn 2h15/ }))?.text).toBe('còn 2h15')
+    expect((await ui.find({ type: 'Text', text: /còn 6n/ }))?.text).toBe('còn 6n 11h')
+    expect((await ui.find({ type: 'Text', text: /≈/ }))?.text).toBe('≈$0.43')
+    expect(await ui.find({ type: 'Text', text: /cache|lượt|█|░/ })).toBeFalsy()
+    expect(await ui.find({ type: 'Text', text: /⚠/ })).toBeFalsy()
     await ui.unmount()
   }
 })
 
+test('giới hạn 5h vượt 80% thì đổi đỏ, có dấu ⚠', async ($, on) => {
+  on('clock.now', () => ({ value: Date.parse('2026-12-05T20:00:00Z') }))
+  on('session.usage', () => ({
+    value: {
+      startedAt: 0,
+      context: { tokens: 50_000, window: 200_000, percent: 25 },
+      rateLimits: [{ kind: 'five_hour', percentUsed: 85, resetsAt: '2026-12-05T20:20:00Z' }],
+      cost: { usd: 1 },
+    },
+  }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  await $.turn.complete({ answer: 'ok', durationMs: 10, isAborted: false, reason: 'answer' as const, turnId: 't1' })
+  const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
+  expect((await ui.find({ type: 'Text', text: /⚠/ }))?.text).toBe('⚠ 5h')
+  expect((await ui.find({ type: 'Text', text: /còn 20p/ }))?.text).toBe('còn 20p')
+  await ui.unmount()
+})
+
 test('ảnh chụp cũ chưa có limits vẫn vẽ được, không có hàng giới hạn', async ($, on) => {
+  on('clock.now', () => ({ value: 0 }))
   on('state.get', (_, e) =>
     e.key === 'snapshot'
       ? { value: { value: { percent: 40, tokens: 80_000, window: 200_000, usd: 1, hasUnknownPrice: false }, version: 1 } }

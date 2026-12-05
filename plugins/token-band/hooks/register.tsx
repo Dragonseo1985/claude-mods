@@ -15,9 +15,13 @@ const GREEN = {
   track: '#1f3d2b',
   warn: '#facc15',
   hot: '#f97316',
+  alert: '#ef4444',
 }
 
-const BAR_CELLS = 16
+// Ngưỡng cảnh báo giới hạn sử dụng (%).
+const ALERT_PCT = 80
+
+const BAR_CELLS = 8
 
 function short(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`
@@ -44,26 +48,27 @@ type Usage = {
   rateLimits: readonly { kind: string; percentUsed: number; resetsAt?: string }[]
 }
 
-// Giờ Việt Nam (UTC+7), vì container chạy theo UTC.
-const TZ_OFFSET_H = 7
-const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7']
-
 const LIMIT_LABELS: Record<string, string> = {
-  five_hour: 'Phiên 5h',
+  five_hour: '5h',
   seven_day: 'Tuần',
   spend_limit: 'Hạn mức chi',
 }
 
-function resetLabel(kind: string, iso: string | null): string {
+function remainingLabel(iso: string | null, now: number): string {
   if (!iso) return ''
   const ms = Date.parse(iso)
   if (Number.isNaN(ms)) return ''
-  const d = new Date(ms + TZ_OFFSET_H * 3600_000)
-  const hhmm = `${String(d.getUTCHours()).padStart(2, '0')}:${String(d.getUTCMinutes()).padStart(2, '0')}`
-  return kind === 'five_hour' ? `đặt lại ${hhmm}` : `đặt lại ${hhmm} ${WEEKDAYS[d.getUTCDay()]}`
+  const mins = Math.max(0, Math.round((ms - now) / 60_000))
+  if (mins < 60) return `còn ${mins}p`
+  const h = Math.floor(mins / 60)
+  const m = mins % 60
+  if (h < 24) return m ? `còn ${h}h${String(m).padStart(2, '0')}` : `còn ${h}h`
+  const d = Math.floor(h / 24)
+  const rh = h % 24
+  return rh ? `còn ${d}n ${rh}h` : `còn ${d}n`
 }
 
-const LIMIT_CELLS = 10
+const LIMIT_CELLS = 8
 
 function snap(u: Usage): Snapshot {
   return {
@@ -98,8 +103,16 @@ export const register: Register = on => {
         turns: e.agentId ? t.turns : t.turns + 1,
       }))
     }
+    const prev = await read($, snapshot)
     const s = snap(await $.session.usage())
     await update($, snapshot, () => s)
+    for (const l of s.limits ?? []) {
+      const before = prev?.limits?.find(p => p.kind === l.kind)?.percent ?? 0
+      if (l.percent >= ALERT_PCT && before < ALERT_PCT) {
+        const name = LIMIT_LABELS[l.kind] ?? l.kind
+        $.ui.toast(`⚠ Giới hạn ${name} đã dùng ${l.percent}%`, { key: `token-band-${l.kind}` })
+      }
+    }
     return result
   })
 
@@ -107,60 +120,52 @@ export const register: Register = on => {
     if (e.props.hasSurvey) return next(e)
 
     const s = await read($, snapshot)
-    const t = await read($, totals)
     const { Box, Text } = $.ui.resolve(e)
 
+    const now = await $.clock.now()
     const pct = s?.percent ?? null
-    const filled = pct === null ? 0 : Math.round((Math.min(pct, 100) / 100) * BAR_CELLS)
-    const color = pct === null ? GREEN.deep : barColor(pct)
-    const inputAll = t.input + t.cacheRead + t.cacheWrite
-    const ctx = s?.tokens != null ? `${short(s.tokens)}/${short(s.window)}` : '—'
     const cost = s?.usd != null ? money(s.usd) + (s.hasUnknownPrice ? '*' : '') : '—'
-
     const limits = s?.limits ?? []
 
-    const usageRow = (
-      <Box key="usage" flexDirection="row" gap={1}>
-        <Text color={GREEN.mid} bold>◆ Ngữ cảnh</Text>
-        <Text color={color}>{'█'.repeat(filled)}</Text>
-        <Text color={GREEN.track}>{'░'.repeat(BAR_CELLS - filled)}</Text>
-        <Text color={color} bold>{pct === null ? '—' : `${pct}%`}</Text>
-        <Text color={GREEN.deep}>{ctx}</Text>
-        <Text color={GREEN.deep}>│</Text>
-        <Text color={GREEN.bright}>{`↑ vào ${short(inputAll)}`}</Text>
-        <Text color={GREEN.deep}>{`(cache ${short(t.cacheRead)})`}</Text>
-        <Text color={GREEN.bright}>{`↓ ra ${short(t.output)}`}</Text>
-        <Text color={GREEN.deep}>│</Text>
-        <Text color={GREEN.mid} bold>{`≈ ${cost}`}</Text>
-        <Text color={GREEN.deep}>{`ước tính · ${t.turns} lượt`}</Text>
-      </Box>
-    )
-
-    const limitRow =
-      limits.length === 0 ? null : (
-        <Box key="limits" flexDirection="row" gap={1}>
-          {limits.map((l, i) => {
-            const cells = Math.round((Math.min(l.percent, 100) / 100) * LIMIT_CELLS)
-            const c = barColor(l.percent)
-            const reset = resetLabel(l.kind, l.resetsAt)
-            return (
-              <Box key={l.kind} flexDirection="row" gap={1}>
-                {i > 0 ? <Text color={GREEN.deep}>│</Text> : null}
-                <Text color={GREEN.mid} bold>{LIMIT_LABELS[l.kind] ?? l.kind}</Text>
-                <Text color={c}>{'█'.repeat(cells)}</Text>
-                <Text color={GREEN.track}>{'░'.repeat(LIMIT_CELLS - cells)}</Text>
-                <Text color={c} bold>{`${l.percent}%`}</Text>
-                {reset ? <Text color={GREEN.deep}>{reset}</Text> : null}
-              </Box>
-            )
-          })}
+    // Thanh khối liền: ô nền màu thay cho ký tự █░.
+    const bar = (percent: number | null, cells: number, color: string) => {
+      const n = percent === null ? 0 : Math.round((Math.min(percent, 100) / 100) * cells)
+      return (
+        <Box flexDirection="row">
+          <Text backgroundColor={color}>{' '.repeat(n)}</Text>
+          <Text backgroundColor={GREEN.track}>{' '.repeat(cells - n)}</Text>
         </Box>
       )
+    }
+    const sep = (k: string) => <Text key={k} color={GREEN.deep}>│</Text>
+
+    const groups = [
+      <Box key="ctx" flexDirection="row" gap={1} flexShrink={0}>
+        <Text color={GREEN.mid} bold>◆ Ngữ cảnh</Text>
+        {bar(pct, BAR_CELLS, pct === null ? GREEN.deep : barColor(pct))}
+        <Text color={pct === null ? GREEN.deep : barColor(pct)} bold>{pct === null ? '—' : `${pct}%`}</Text>
+      </Box>,
+      ...limits.map(l => {
+        const alert = l.percent >= ALERT_PCT
+        const c = alert ? GREEN.alert : barColor(l.percent)
+        const left = remainingLabel(l.resetsAt, now)
+        return (
+          <Box key={l.kind} flexDirection="row" gap={1} flexShrink={0}>
+            <Text color={alert ? GREEN.alert : GREEN.mid} bold>{(alert ? '⚠ ' : '') + (LIMIT_LABELS[l.kind] ?? l.kind)}</Text>
+            {bar(l.percent, LIMIT_CELLS, c)}
+            <Text color={c} bold>{`${l.percent}%`}</Text>
+            {left ? <Text color={GREEN.deep}>{left}</Text> : null}
+          </Box>
+        )
+      }),
+      <Box key="cost" flexDirection="row" flexShrink={0}>
+        <Text color={GREEN.mid} bold>{`≈${cost}`}</Text>
+      </Box>,
+    ]
 
     return (
-      <Box flexDirection="column" paddingX={1}>
-        {usageRow}
-        {limitRow}
+      <Box flexDirection="row" flexWrap="wrap" columnGap={1} paddingX={1}>
+        {groups.flatMap((g, i) => (i === 0 ? [g] : [sep(`s${i}`), g]))}
       </Box>
     )
   })
