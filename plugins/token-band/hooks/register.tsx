@@ -12,7 +12,7 @@ const GREEN = {
   bright: '#4ade80',
   mid: '#22c55e',
   deep: '#15803d',
-  track: '#1f3d2b',
+  track: '#9ca3af',
   warn: '#facc15',
   hot: '#f97316',
   alert: '#ef4444',
@@ -21,7 +21,7 @@ const GREEN = {
 // Ngưỡng cảnh báo giới hạn sử dụng (%).
 const ALERT_PCT = 80
 
-const BAR_CELLS = 20
+const BAR_CELLS = 24
 
 function short(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`
@@ -62,7 +62,7 @@ function remainingLabel(iso: string | null, now: number): string {
   return rh ? `còn ${d}n ${rh}h` : `còn ${d}n`
 }
 
-const LIMIT_CELLS = 20
+const LIMIT_CELLS = 24
 
 function snap(u: Usage): Snapshot {
   return {
@@ -120,16 +120,18 @@ export const register: Register = on => {
     const pct = s?.percent ?? null
     const limits = s?.limits ?? []
 
-    // Thanh khối liền: ô nền màu thay cho ký tự █░.
+    // Thanh mảnh bằng nét ━ phông đơn cách: không loang sang hàng bên cạnh
+    // như ô nền màu, rộng đều nhau trên web, desktop và terminal.
     const bar = (percent: number | null, cells: number, color: string) => {
       const n = percent === null ? 0 : Math.round((Math.min(percent, 100) / 100) * cells)
       return (
-        <Box flexDirection="row">
-          <Text backgroundColor={color}>{' '.repeat(n)}</Text>
-          <Text backgroundColor={GREEN.track}>{' '.repeat(cells - n)}</Text>
+        <Box flexDirection="row" flexShrink={0}>
+          <Text mono color={color}>{'━'.repeat(n)}</Text>
+          <Text mono color={GREEN.track}>{'━'.repeat(cells - n)}</Text>
         </Box>
       )
     }
+
     // Nhãn có độ rộng cố định để ba thanh thẳng cột.
     const label = (text: string, color: string) => (
       <Box width={12} flexShrink={0}>

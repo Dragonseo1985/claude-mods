@@ -4,13 +4,15 @@ Các mod cho Claude Code.
 
 ## token-band
 
-Ba hàng phía trên ô chat, cập nhật sau mỗi lượt, thanh tiến trình dạng khối màu liền:
+Ba hàng phía trên ô chat, cập nhật sau mỗi lượt, thanh tiến trình dạng nét mảnh:
 
 ```
-◆ Ngữ cảnh  ▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱ 10%
-Phiên 5h    ▰▰▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱ 22% còn 2h15
-Tuần        ▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱ 3% còn 6n 11h
+◆ Ngữ cảnh  ━━━━━━━━━━━━━━━━━━━━━━━━ 9%
+Phiên 5h    ━━━━━━━━━━━━━━━━━━━━━━━━ 24% còn 3h04
+Tuần        ━━━━━━━━━━━━━━━━━━━━━━━━ 3% còn 6n 12h
 ```
+
+Phần đã dùng có màu (xanh lá, vàng, cam, đỏ), phần còn lại màu xám.
 
 - Thanh đổi vàng từ 65%, cam từ 85%.
 - Giới hạn 5h hoặc Tuần từ 80% trở lên: nhãn và thanh chuyển đỏ, có dấu ⚠, kèm một thông báo nhanh lúc vừa vượt ngưỡng (hằng `ALERT_PCT`).

@@ -46,7 +46,7 @@ test('ba hàng: % ngữ cảnh, giới hạn kèm thời gian còn lại, không
     expect((await ui.find({ type: 'Text', text: /^13%$/ }))?.text).toBe('13%')
     expect((await ui.find({ type: 'Text', text: /còn 2h15/ }))?.text).toBe('còn 2h15')
     expect((await ui.find({ type: 'Text', text: /còn 6n/ }))?.text).toBe('còn 6n 11h')
-    expect(await ui.find({ type: 'Text', text: /≈|\$|cache|lượt|█|░/ })).toBeFalsy()
+    expect(await ui.find({ type: 'Text', text: /≈|\$|cache|lượt|█|░|^ +$/ })).toBeFalsy()
     expect(await ui.find({ type: 'Text', text: /⚠/ })).toBeFalsy()
     await ui.unmount()
   }
