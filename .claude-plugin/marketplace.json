@@ -1,0 +1,7 @@
+{
+  "name": "claude-mods",
+  "owner": { "name": "Dragonseo1985" },
+  "plugins": [
+    { "name": "token-band", "source": "./plugins/token-band", "description": "Dải phía trên ô chat: % ngữ cảnh, token vào/ra, chi phí ước tính và giới hạn sử dụng Phiên 5h / Tuần" }
+  ]
+}

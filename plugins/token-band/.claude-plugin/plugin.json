@@ -1,0 +1,1 @@
+{ "name": "token-band", "version": "0.1.0", "description": "Dải xanh lá phía trên ô chat: % ngữ cảnh, token vào/ra của phiên và chi phí ước tính", "types": "./types/index.d.ts" }
