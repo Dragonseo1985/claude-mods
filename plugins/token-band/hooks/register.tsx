@@ -21,7 +21,7 @@ const GREEN = {
 // Ngưỡng cảnh báo giới hạn sử dụng (%).
 const ALERT_PCT = 80
 
-const BAR_CELLS = 8
+const BAR_CELLS = 20
 
 function short(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(2)}M`
@@ -43,7 +43,7 @@ type Usage = {
 }
 
 const LIMIT_LABELS: Record<string, string> = {
-  five_hour: '5h',
+  five_hour: 'Phiên 5h',
   seven_day: 'Tuần',
   spend_limit: 'Hạn mức chi',
 }
@@ -62,7 +62,7 @@ function remainingLabel(iso: string | null, now: number): string {
   return rh ? `còn ${d}n ${rh}h` : `còn ${d}n`
 }
 
-const LIMIT_CELLS = 8
+const LIMIT_CELLS = 20
 
 function snap(u: Usage): Snapshot {
   return {
@@ -130,11 +130,16 @@ export const register: Register = on => {
         </Box>
       )
     }
-    const sep = (k: string) => <Text key={k} color={GREEN.deep}>│</Text>
+    // Nhãn có độ rộng cố định để ba thanh thẳng cột.
+    const label = (text: string, color: string) => (
+      <Box width={12} flexShrink={0}>
+        <Text color={color} bold>{text}</Text>
+      </Box>
+    )
 
-    const groups = [
-      <Box key="ctx" flexDirection="row" gap={1} flexShrink={0}>
-        <Text color={GREEN.mid} bold>◆ Ngữ cảnh</Text>
+    const rows = [
+      <Box key="ctx" flexDirection="row" gap={1}>
+        {label('◆ Ngữ cảnh', GREEN.mid)}
         {bar(pct, BAR_CELLS, pct === null ? GREEN.deep : barColor(pct))}
         <Text color={pct === null ? GREEN.deep : barColor(pct)} bold>{pct === null ? '—' : `${pct}%`}</Text>
       </Box>,
@@ -143,8 +148,8 @@ export const register: Register = on => {
         const c = alert ? GREEN.alert : barColor(l.percent)
         const left = remainingLabel(l.resetsAt, now)
         return (
-          <Box key={l.kind} flexDirection="row" gap={1} flexShrink={0}>
-            <Text color={alert ? GREEN.alert : GREEN.mid} bold>{(alert ? '⚠ ' : '') + (LIMIT_LABELS[l.kind] ?? l.kind)}</Text>
+          <Box key={l.kind} flexDirection="row" gap={1}>
+            {label((alert ? '⚠ ' : '') + (LIMIT_LABELS[l.kind] ?? l.kind), alert ? GREEN.alert : GREEN.mid)}
             {bar(l.percent, LIMIT_CELLS, c)}
             <Text color={c} bold>{`${l.percent}%`}</Text>
             {left ? <Text color={GREEN.deep}>{left}</Text> : null}
@@ -154,8 +159,8 @@ export const register: Register = on => {
     ]
 
     return (
-      <Box flexDirection="row" flexWrap="wrap" columnGap={1} paddingX={1}>
-        {groups.flatMap((g, i) => (i === 0 ? [g] : [sep(`s${i}`), g]))}
+      <Box flexDirection="column" paddingX={1}>
+        {rows}
       </Box>
     )
   })

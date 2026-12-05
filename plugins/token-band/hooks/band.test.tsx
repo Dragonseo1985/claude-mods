@@ -14,7 +14,7 @@ const BAND = {
   },
 } as const
 
-test('một dòng gọn: % ngữ cảnh, giới hạn kèm thời gian còn lại, không chi phí, không cache', async ($, on) => {
+test('ba hàng: % ngữ cảnh, giới hạn kèm thời gian còn lại, không chi phí, không cache', async ($, on) => {
   // Bây giờ: 18:05 UTC ngày 5/12/2026.
   on('clock.now', () => ({ value: Date.parse('2026-12-05T18:05:00Z') }))
   on('session.usage', () => ({
@@ -42,7 +42,7 @@ test('một dòng gọn: % ngữ cảnh, giới hạn kèm thời gian còn lạ
   for (const surface of ['terminal', 'desktop', 'vscode', 'mobile'] as const) {
     const ui = await $.ui.mount({ ...BAND, surface })
     expect((await ui.find({ type: 'Text', text: /^25%$/ }))?.text).toBe('25%')
-    expect((await ui.find({ type: 'Text', text: /^5h$/ }))?.text).toBe('5h')
+    expect((await ui.find({ type: 'Text', text: /^Phiên 5h$/ }))?.text).toBe('Phiên 5h')
     expect((await ui.find({ type: 'Text', text: /^13%$/ }))?.text).toBe('13%')
     expect((await ui.find({ type: 'Text', text: /còn 2h15/ }))?.text).toBe('còn 2h15')
     expect((await ui.find({ type: 'Text', text: /còn 6n/ }))?.text).toBe('còn 6n 11h')
@@ -65,7 +65,7 @@ test('giới hạn 5h vượt 80% thì đổi đỏ, có dấu ⚠', async ($, o
   on('turn.complete', (_, e) => ({ text: e.answer }))
   await $.turn.complete({ answer: 'ok', durationMs: 10, isAborted: false, reason: 'answer' as const, turnId: 't1' })
   const ui = await $.ui.mount({ ...BAND, surface: 'desktop' })
-  expect((await ui.find({ type: 'Text', text: /⚠/ }))?.text).toBe('⚠ 5h')
+  expect((await ui.find({ type: 'Text', text: /⚠/ }))?.text).toBe('⚠ Phiên 5h')
   expect((await ui.find({ type: 'Text', text: /còn 20p/ }))?.text).toBe('còn 20p')
   await ui.unmount()
 })
