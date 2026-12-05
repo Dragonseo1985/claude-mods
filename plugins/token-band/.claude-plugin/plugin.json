@@ -1,1 +1,1 @@
-{ "name": "token-band", "version": "0.2.0", "description": "Dải gọn phía trên ô chat: % ngữ cảnh, giới hạn 5h/Tuần kèm thời gian còn lại, chi phí ước tính; cảnh báo khi vượt 80%", "types": "./types/index.d.ts" }
+{ "name": "token-band", "version": "0.3.0", "description": "Dải gọn phía trên ô chat: % ngữ cảnh, giới hạn 5h/Tuần kèm thời gian còn lại; cảnh báo khi vượt 80%", "types": "./types/index.d.ts" }

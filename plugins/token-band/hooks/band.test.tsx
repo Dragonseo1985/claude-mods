@@ -14,7 +14,7 @@ const BAND = {
   },
 } as const
 
-test('một dòng gọn: % ngữ cảnh, giới hạn kèm thời gian còn lại, chi phí', async ($, on) => {
+test('một dòng gọn: % ngữ cảnh, giới hạn kèm thời gian còn lại, không chi phí, không cache', async ($, on) => {
   // Bây giờ: 18:05 UTC ngày 5/12/2026.
   on('clock.now', () => ({ value: Date.parse('2026-12-05T18:05:00Z') }))
   on('session.usage', () => ({
@@ -46,8 +46,7 @@ test('một dòng gọn: % ngữ cảnh, giới hạn kèm thời gian còn lạ
     expect((await ui.find({ type: 'Text', text: /^13%$/ }))?.text).toBe('13%')
     expect((await ui.find({ type: 'Text', text: /còn 2h15/ }))?.text).toBe('còn 2h15')
     expect((await ui.find({ type: 'Text', text: /còn 6n/ }))?.text).toBe('còn 6n 11h')
-    expect((await ui.find({ type: 'Text', text: /≈/ }))?.text).toBe('≈$0.43')
-    expect(await ui.find({ type: 'Text', text: /cache|lượt|█|░/ })).toBeFalsy()
+    expect(await ui.find({ type: 'Text', text: /≈|\$|cache|lượt|█|░/ })).toBeFalsy()
     expect(await ui.find({ type: 'Text', text: /⚠/ })).toBeFalsy()
     await ui.unmount()
   }

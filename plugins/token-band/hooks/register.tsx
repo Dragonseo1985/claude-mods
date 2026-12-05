@@ -30,12 +30,6 @@ function short(n: number): string {
   return String(n)
 }
 
-function money(usd: number): string {
-  if (usd < 0.01) return '<$0.01'
-  if (usd < 10) return `$${usd.toFixed(2)}`
-  return `$${usd.toFixed(1)}`
-}
-
 function barColor(pct: number): string {
   if (pct >= 85) return GREEN.hot
   if (pct >= 65) return GREEN.warn
@@ -124,7 +118,6 @@ export const register: Register = on => {
 
     const now = await $.clock.now()
     const pct = s?.percent ?? null
-    const cost = s?.usd != null ? money(s.usd) + (s.hasUnknownPrice ? '*' : '') : '—'
     const limits = s?.limits ?? []
 
     // Thanh khối liền: ô nền màu thay cho ký tự █░.
@@ -158,9 +151,6 @@ export const register: Register = on => {
           </Box>
         )
       }),
-      <Box key="cost" flexDirection="row" flexShrink={0}>
-        <Text color={GREEN.mid} bold>{`≈${cost}`}</Text>
-      </Box>,
     ]
 
     return (

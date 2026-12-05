@@ -7,7 +7,7 @@ Các mod cho Claude Code.
 Một dòng gọn phía trên ô chat, cập nhật sau mỗi lượt, thanh tiến trình dạng khối màu liền:
 
 ```
-◆ Ngữ cảnh ▰▰▱▱▱▱▱▱ 25% │ 5h ▰▱▱▱▱▱▱▱ 13% còn 2h15 │ Tuần ▱▱▱▱▱▱▱▱ 2% còn 6n 11h │ ≈$0.43
+◆ Ngữ cảnh ▰▰▱▱▱▱▱▱ 25% │ 5h ▰▱▱▱▱▱▱▱ 13% còn 2h15 │ Tuần ▱▱▱▱▱▱▱▱ 2% còn 6n 11h
 ```
 
 - Thanh đổi vàng từ 65%, cam từ 85%.
